@@ -1,0 +1,30 @@
+# Generated from https://github.com/soodoku/soodoku.github.io/blob/main/research/catalog.json
+# Edit the catalog, not this file.
+cff-version: 1.2.0
+message: If you use these materials, please cite the paper.
+title: "Replication materials for: Social Proof is in the Pudding: The (Non)-Impact of Social Proof on Software Downloads"
+authors:
+  - given-names: "Lucas"
+    family-names: "Shen"
+  - given-names: "Gaurav"
+    family-names: "Sood"
+  - given-names: "Daniel"
+    family-names: "Weitzel"
+repository-code: "https://github.com/themains/social_proof_stars"
+url: "https://gsood.com/research/social-proof-is-in-the-pudding-the-non-impact-of-social-proof-on-software-downloads/"
+preferred-citation:
+  type: article
+  title: "Social Proof is in the Pudding: The (Non)-Impact of Social Proof on Software Downloads"
+  authors:
+    - given-names: "Lucas"
+      family-names: "Shen"
+    - given-names: "Gaurav"
+      family-names: "Sood"
+    - given-names: "Daniel"
+      family-names: "Weitzel"
+  journal: "Journal of Online Trust and Safety"
+  volume: "3"
+  issue: "2"
+  year: 2026
+  doi: "10.54501/jots.v3i2.286"
+  url: "https://doi.org/10.54501/jots.v3i2.286"
