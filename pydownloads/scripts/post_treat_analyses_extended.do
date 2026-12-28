@@ -1,19 +1,5 @@
 set more off
-import delimited ../data/pypi_experiment_timeseries.csv, clear
-
-rename date date_str
-gen date = date(date_str, "YMD")
-
-rename file_project pkg_str
-encode pkg_str, gen(pkg)
-
-* Date when treatment ends
-local cutoff_date_str 2023-06-08
-gen cutoff_date= date("`cutoff_date_str'", "YMD")
-gen t = date - cutoff_date
-
-local end_date = date("2023-10-31", "YMD")
-local delta_days_obs = `end_date' - date("`cutoff_date_str'", "YMD") + 1
+include load_extended.do
 
 
 // =============================================================
@@ -21,7 +7,7 @@ local delta_days_obs = `end_date' - date("`cutoff_date_str'", "YMD") + 1
 // =============================================================
 eststo clear
 * --------------------------------------------------------------
-* Snapshot at 8 Jul (1 month post 8 Jun end of treatment)
+* Snapshot at 8 Jul (1 month after the 8 Jun cutoff)
 local _post_snapshot_date 2023-07-08
 eststo: reg tt_downloads i.treatment if date==date("`_post_snapshot_date'", "YMD"), vce(hc3)
 	* Add scalars
@@ -127,7 +113,7 @@ esttab `savepath',
 // =============================================================
 eststo clear
 * --------------------------------------------------------------
-* Snapshot at 8 Jul (1 month post 8 Jun end of treatment)
+* Snapshot at 8 Jul (1 month after the 8 Jun cutoff)
 local _post_snapshot_date 2023-07-08
 eststo: qreg tt_downloads i.treatment if date==date("`_post_snapshot_date'", "YMD"), vce(r) quantile(.5)
 	sum `e(depvar)' if e(sample), d

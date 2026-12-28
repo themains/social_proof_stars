@@ -7,7 +7,7 @@ Archived replication data: [Harvard Dataverse](https://doi.org/10.7910/DVN/7HWPY
 ### Key Findings
 
 - **GitHub Stars Experiment**: Buying stars for repositories had no detectable effect on PyPI downloads
-- **PyPI Downloads Experiment**: Boosting downloads had no significant effect on GitHub engagement metrics
+- **PyPI Downloads Experiment**: The gap in median cumulative downloads stayed near 75 at the July through October snapshots. We found no significant change in the trend or in GitHub engagement.
 
 ### Repository Structure
 
@@ -67,17 +67,48 @@ python3 github_exp/gh_archive/aggregate_repo_month.py \
 
 ## PyPI Downloads Experiment (`pydownloads/`)
 
-**Pipeline:**
+### Reproducing Figure 3 and Tables B.3 and B.4
+
+The [published paper](https://tsjournal.org/index.php/jots/article/download/286/101) follows all 23,965 assigned packages from April 1 through October 31, 2023. The earlier [CSV](pydownloads/data/pypi_experiment_timeseries.csv) covers May 21 through July 20 for 23,916 packages. Keep that file for the early scripts. The extended scripts require a separate `pypi_experiment_timeseries_extended.csv`.
+
+1. Use daily installer exports if you have them. To rebuild them from [public PyPI logs](https://packaging.python.org/en/latest/guides/analyzing-pypi-package-downloads/), load [the assignment CSV](pydownloads/data/fin_dataset_treat_control.csv) as a BigQuery table with a string `file_project` column. Substitute its table name below. Check the scan estimate before running the query, which may incur charges. Export the result as CSV or gzip-compressed CSV, with headers in each shard.
+
+```sql
+SELECT DATE(d.timestamp) AS date, d.file.project AS file_project,
+       d.details.installer.name AS installer_name, COUNT(*) AS downloads
+FROM `bigquery-public-data.pypi.file_downloads` AS d
+JOIN `your_project.your_dataset.assignments` AS a
+  ON d.file.project = a.file_project
+WHERE d.timestamp >= TIMESTAMP('2023-04-01')
+  AND d.timestamp < TIMESTAMP('2023-11-01')
+GROUP BY 1, 2, 3
+```
+
+2. From the repository root, run the following commands with the paths to all nonoverlapping exports. The builder applies Table B.2's installer list, fills absent package-days with zero, and accumulates counts from April 1. It checks the assignment file and all 5,128,510 daily counts against SHA-256 digests before writing the panel. The five installer exports used for this check span a longer period. Restricting them to April–October 2023 reproduces every daily count in a separately assembled panel. A changed source or incomplete export can fail this check.
+
+```bash
+uv run --with pandas --with numpy python pydownloads/scripts/build_extended.py /path/to/exports/*.csv.gz
+uv run --with pandas --with numpy --with scipy python pydownloads/scripts/check_extended.py
+```
+
+3. Run [the extended notebook](pydownloads/scripts/consolidate_pypi_downloads_extended.ipynb) from `pydownloads/scripts/` with pandas, NumPy, Matplotlib and seaborn to produce the figures. In Stata, from that same directory, run `do post_treat_analyses_extended.do` with `estout` and `qreg2` installed. The two tables compare packages by assignment. The separate `post_treat_analyses_late_extended.do` uses a proxy for receipt and requires `ivreg2`.
+
+The Python check reproduces point estimates. Run `python pydownloads/scripts/test_extended.py` with pandas and NumPy for an offline test of the builder. For July 8 through October 8, the treated-minus-control differences in cumulative medians are 75, 74, 72 and 74. The median regression fits a line to all package-days within each arm from June 8 through October 31 (146 dates spanning 145 days). The difference in slopes is −0.0148 downloads per day. Use the Stata scripts for the reported standard errors.
+
+**Timing.** June 8 is the paper's cutoff. From June 9 through 14, 231 treated package-days and 35 control package-days had exactly 100 downloads, the number attempted per assigned package. Counts alone cannot distinguish scripted from subsequent downloads or establish when the last scripted downloads were recorded. As an exploratory check, the difference in median *additional* downloads through October 31 is 33 starting June 9, 10 starting June 16 and 9 starting July 1. These contrasts measure changes within packages over different windows. They answer a different question from the slope comparison.
+
+### Earlier experiment materials
+
+The original notebooks document sampling and intervention. Replicating the analyses requires no live treatment.
 
 1. `scripts/01_data_gather_and_prep.ipynb` - Query BigQuery for PyPI download data, prepare dataset
 2. `scripts/02_var_panel_ols.ipynb` - VAR analysis of pre-treatment download patterns
-3. `scripts/03_do_treatment.ipynb` - Apply download treatment to packages
+3. `scripts/03_do_treatment.ipynb` - Historical treatment code
 4. `scripts/04_analyze_results.ipynb` - Analyze treatment effects on downloads
 5. `scripts/fetch_github_urls.py` - Map PyPI packages to GitHub repositories
-6. `scripts/05_github_engagement_analysis.ipynb` - Difference-in-differences analysis of GitHub outcomes
 
 ---
 
 ### Authors
 
-Lucas Shen and Gaurav Sood
+Lucas Shen, Gaurav Sood, and Daniel Weitzel

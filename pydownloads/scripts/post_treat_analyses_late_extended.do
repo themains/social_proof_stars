@@ -1,28 +1,18 @@
 set more off
-import delimited ../data/pypi_experiment_timeseries.csv, clear
+include load_extended.do
 
-rename date date_str
-gen date = date(date_str, "YMD")
-
-rename file_project pkg_str
-encode pkg_str, gen(pkg)
-
-* Date when treatment ends
-local cutoff_date_str 2023-06-08
-gen cutoff_date= date("`cutoff_date_str'", "YMD")
-gen t = date - cutoff_date
-
-local end_date = date("2023-10-31", "YMD")
-local delta_days_obs = `end_date' - date("`cutoff_date_str'", "YMD") + 1
-
-assert (diff_intervention == 0) if (treatment == 0)
+* The historical receipt proxy uses June 4-8 counts, with controls set to zero.
+local base = td(03jun2023) - td(01apr2023) + 1
+local end = td(08jun2023) - td(01apr2023) + 1
+by pkg: assert diff_intervention == treatment * (tt_downloads[`end'] - tt_downloads[`base'])
+assert treated == (diff_intervention >= 50)
 
 eststo clear
 // =============================================================
 // Means only (LATE)
 // =============================================================
 * --------------------------------------------------------------
-* Snapshot at 8 Jul (1 month post 8 Jun end of treatment)
+* Snapshot at 8 Jul (1 month after the 8 Jun cutoff)
 local _post_snapshot_date 2023-07-08
 eststo: ivreg2 tt_downloads (i.treated = i.treatment) if date==date("`_post_snapshot_date'", "YMD"), r first
     sum `e(depvar)' if e(sample)
