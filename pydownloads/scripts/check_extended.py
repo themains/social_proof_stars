@@ -4,8 +4,9 @@ import hashlib
 
 import numpy as np
 import pandas as pd
-from build_extended import COUNTS_SHA256, DAYS, OUTPUT, assignments
 from scipy.optimize import minimize_scalar
+
+from build_extended import COUNTS_SHA256, DAYS, OUTPUT, assignments
 
 
 def median_slope(cumulative):
@@ -23,6 +24,13 @@ def median_slope(cumulative):
     return result.x
 
 
+def integer_counts(downloads):
+    # Casting first would silently truncate fractional counts before hashing.
+    if not pd.api.types.is_integer_dtype(downloads):
+        raise ValueError("Expected integer download counts")
+    return downloads.to_numpy(dtype="<i8")
+
+
 def main():
     arm = assignments()
     data = pd.read_csv(OUTPUT, keep_default_na=False, dtype={"file_project": str})
@@ -30,11 +38,15 @@ def main():
     if not data.set_index(["file_project", "date"]).index.equals(expected):
         raise ValueError("Expected one row per assigned package and day in panel order")
     np.testing.assert_array_equal(data.treatment, arm.to_numpy().repeat(len(DAYS)))
-    daily = data.downloads.to_numpy(dtype="<i8").reshape(len(arm), len(DAYS))
+    daily = integer_counts(data.downloads).reshape(len(arm), len(DAYS))
     if hashlib.sha256(daily).hexdigest() != COUNTS_SHA256:
         raise ValueError("Daily counts differ from the reference panel")
     cumulative = daily.cumsum(axis=1)
     np.testing.assert_array_equal(data.tt_downloads, cumulative.ravel())
+    window = (DAYS >= "2023-06-04") & (DAYS <= "2023-06-08")
+    proxy = daily[:, window].sum(axis=1) * arm.to_numpy()
+    np.testing.assert_array_equal(data.diff_intervention, proxy.repeat(len(DAYS)))
+    np.testing.assert_array_equal(data.treated, (proxy >= 50).repeat(len(DAYS)))
     print(f"{len(arm):,} packages, {len(DAYS)} days, {len(data):,} observations")
     controls, treated = (arm.to_numpy() == i for i in (0, 1))
     dates = DAYS.get_indexer([f"2023-{m:02d}-08" for m in range(7, 11)])
@@ -47,7 +59,8 @@ def main():
         np.testing.assert_allclose(gap, target, atol=0.05, rtol=0)
         print(f"July–October {stat.__name__} differences", gap.round(1))
 
-    post = cumulative[:, DAYS.get_loc("2023-06-08") :]
+    start = DAYS.get_loc("2023-06-08")
+    post = cumulative[:, start:]
     t = np.arange(post.shape[1], dtype=float)
     t -= t.mean()
     slopes = post @ t / (t @ t)

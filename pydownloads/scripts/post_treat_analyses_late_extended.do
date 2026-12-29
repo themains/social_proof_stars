@@ -91,9 +91,9 @@ esttab `savepath',
     star(+ 0.1 * 0.05 ** 0.01 *** 0.001)
     coeflabels(
         _cons "Constant"
-        1.treated "Received treatment"
+        1.treated "Receipt proxy"
         t "Linear trend"
-        1.treated#c.t "Received treatment $ \times$ Linear trend"
+        1.treated#c.t "Receipt proxy $ \times$ Linear trend"
     )
     order(
         1.treated

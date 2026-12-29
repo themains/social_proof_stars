@@ -5,7 +5,9 @@ import unittest
 from pathlib import Path
 
 import pandas as pd
+
 from build_extended import assignments, build, daily_counts, panel
+from check_extended import integer_counts
 
 
 class Downloads(unittest.TestCase):
@@ -31,8 +33,13 @@ class Downloads(unittest.TestCase):
         arm = assignments()
         self.assertTrue(arm.index.is_unique)
         self.assertEqual(arm.value_counts().to_dict(), {0: 19142, 1: 4823})
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "Daily counts differ"):
             build([self.csv])
+
+    def test_counts_before_hashing(self):
+        self.assertEqual(integer_counts(pd.Series([5, 0])).tolist(), [5, 0])
+        with self.assertRaisesRegex(ValueError, "integer download counts"):
+            integer_counts(pd.Series([5.9, 0]))
 
     def test_installer_filter_calendar_and_proxy(self):
         arm = pd.Series([1, 0, 1], index=["a", "b", "c"])
