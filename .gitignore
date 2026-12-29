@@ -521,3 +521,5 @@ TSWLatexianTemp*
 social_proof_stars.Rproj
 /pydownloads/data/gh_events_pypi_2023
 /pydownloads/data/gh_events_pypi_2024
+/pydownloads/data/pypi_experiment_timeseries_extended.csv
+/pydownloads/data/pypi_extended_batch_*.csv*
